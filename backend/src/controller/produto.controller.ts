@@ -1,138 +1,93 @@
 import { Request, Response } from "express";
 import { produtoService } from "../service/produto.service";
-import { ProdutoDados } from "../repositories/produto.repository";
-import { UUID, ehInteiro, ehPreco, tratarErro } from "../utils/helpers";
-
-const CAMPOS = ["nome", "preco", "quantidade_estoque", "estoque_minimo"];
-
-// Devolve a mensagem de erro ou null se estiver ok. parcial = true no PATCH.
-function validar(body: Record<string, any>, parcial: boolean): string | null {
-  if (!parcial) {
-    for (const campo of ["nome", "preco"]) {
-      if (body[campo] === undefined) return `O campo "${campo}" é obrigatório`;
-    }
-  }
-
-  if (body.nome !== undefined) {
-    if (typeof body.nome !== "string" || body.nome.trim() === "") {
-      return 'O campo "nome" deve ser um texto preenchido';
-    }
-    if (body.nome.length > 255) return 'O campo "nome" deve ter no máximo 255 caracteres';
-  }
-
-  if (body.preco !== undefined && !ehPreco(body.preco)) {
-    return "preco deve ser um número maior ou igual a 0";
-  }
-
-  for (const campo of ["quantidade_estoque", "estoque_minimo"]) {
-    if (body[campo] !== undefined && !ehInteiro(body[campo], 0)) {
-      return `${campo} deve ser um número inteiro maior ou igual a 0`;
-    }
-  }
-
-  return null;
-}
-
-// Pega só os campos que existem na tabela (ignora o resto, inclusive "id")
-function pegarCampos(body: Record<string, any>): Partial<ProdutoDados> {
-  const dados: Record<string, any> = {};
-  for (const campo of CAMPOS) {
-    if (body[campo] !== undefined) dados[campo] = body[campo];
-  }
-  if (dados.nome) dados.nome = dados.nome.trim();
-  return dados;
-}
+import { tratarErro } from "../utils/helpers";
 
 export const produtoController = {
-  create: async (req: Request, res: Response) => {
+  async create(req: Request, res: Response) {
     try {
-      const body = req.body ?? {};
-      const erro = validar(body, false);
-      if (erro) {
-        res.status(400).json({ erro });
-        return;
+      const { nome, preco, quantidade_estoque, estoque_minimo } = req.body;
+
+      if (!nome || preco === undefined) {
+        return res.status(400).json({ erro: "Nome e preço são obrigatórios." });
       }
 
-      const produto = await produtoService.create(pegarCampos(body) as ProdutoDados);
-      res.status(201).json(produto);
+      if (preco < 0 || quantidade_estoque < 0 || estoque_minimo < 0) {
+        return res.status(400).json({ erro: "Preço e estoque não podem ser negativos." });
+      }
+
+      const produto = await produtoService.create({
+        nome: nome.trim(),
+        preco,
+        quantidade_estoque,
+        estoque_minimo,
+      });
+
+      return res.status(201).json(produto);
     } catch (e: any) {
       tratarErro(e, res);
     }
   },
 
-  getAll: async (req: Request, res: Response) => {
+  async getAll(req: Request, res: Response) {
     try {
-      res.json(await produtoService.getAll());
+      const lista = await produtoService.getAll();
+      return res.json(lista);
     } catch (e: any) {
       tratarErro(e, res);
     }
   },
 
-  getById: async (req: Request<{ id: string }>, res: Response) => {
+  async getById(req: Request, res: Response) {
     try {
       const { id } = req.params;
-      if (!UUID.test(id)) {
-        res.status(400).json({ erro: "ID inválido" });
-        return;
-      }
-
       const produto = await produtoService.getById(id);
+
       if (!produto) {
-        res.status(404).json({ erro: "Produto não encontrado" });
-        return;
+        return res.status(404).json({ erro: "Produto não encontrado." });
       }
-      res.json(produto);
+
+      return res.json(produto);
     } catch (e: any) {
       tratarErro(e, res);
     }
   },
 
-  update: async (req: Request<{ id: string }>, res: Response) => {
+  async update(req: Request, res: Response) {
     try {
       const { id } = req.params;
-      if (!UUID.test(id)) {
-        res.status(400).json({ erro: "ID inválido" });
-        return;
+      const { nome, preco, quantidade_estoque, estoque_minimo } = req.body;
+
+      if (preco < 0 || quantidade_estoque < 0 || estoque_minimo < 0) {
+        return res.status(400).json({ erro: "Preço e estoque não podem ser negativos." });
       }
 
-      const body = req.body ?? {};
-      const erro = validar(body, true);
-      if (erro) {
-        res.status(400).json({ erro });
-        return;
-      }
+      const produto = await produtoService.update(id, {
+        nome: nome ? nome.trim() : undefined,
+        preco,
+        quantidade_estoque,
+        estoque_minimo,
+      });
 
-      const dados = pegarCampos(body);
-      if (Object.keys(dados).length === 0) {
-        res.status(400).json({ erro: "Envie ao menos um campo para atualizar" });
-        return;
-      }
-
-      const produto = await produtoService.update(id, dados);
       if (!produto) {
-        res.status(404).json({ erro: "Produto não encontrado" });
-        return;
+        return res.status(404).json({ erro: "Produto não encontrado." });
       }
-      res.json(produto);
+
+      return res.json(produto);
     } catch (e: any) {
       tratarErro(e, res);
     }
   },
 
-  delete: async (req: Request<{ id: string }>, res: Response) => {
+  async delete(req: Request, res: Response) {
     try {
       const { id } = req.params;
-      if (!UUID.test(id)) {
-        res.status(400).json({ erro: "ID inválido" });
-        return;
-      }
-
       const apagados = await produtoService.delete(id);
+
       if (apagados === 0) {
-        res.status(404).json({ erro: "Produto não encontrado" });
-        return;
+        return res.status(404).json({ erro: "Produto não encontrado." });
       }
-      res.status(204).send();
+
+      return res.status(204).send();
     } catch (e: any) {
       tratarErro(e, res);
     }
