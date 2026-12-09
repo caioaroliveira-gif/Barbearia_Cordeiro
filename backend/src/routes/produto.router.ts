@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { produtoController } from "../controller/produto.controller";
+import { produtoController } from "../controller/produto.controller.js";
 
 export const produtoRouter = Router();
 
