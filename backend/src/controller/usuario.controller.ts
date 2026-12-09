@@ -1,9 +1,9 @@
 import { type Request, type Response } from "express";
-import type { CriarUsuario } from "../types/usuario";
+import { NovoUsuario } from "../types/usuario.types";
 import { usuarioService } from "../service/usuario.service";
 
 class UsuarioController {
-  async create(req: Request<CriarUsuario>, res: Response) {
+  async create(req: Request<NovoUsuario>, res: Response) {
     try {
       const usuario = await usuarioService.create(req.body);
       return res.json(usuario);
@@ -33,7 +33,7 @@ class UsuarioController {
     }
   }
 
-  async update(req: Request<{ id: string }, CriarUsuario>, res: Response) {
+  async update(req: Request<{ id: string }, NovoUsuario>, res: Response) {
     try {
       const usuarioAtualizado = await usuarioService.update(
         req.params.id,

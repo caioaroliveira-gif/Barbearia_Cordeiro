@@ -1,8 +1,8 @@
-import type { CriarUsuario } from "../types/usuario";
+import { NovoUsuario } from "../types/usuario.types";
 import { usuarioRepository } from "../repositories/usuario.repository";
 
 class UsuarioService {
-  async create(usuario: CriarUsuario) {
+  async create(usuario: NovoUsuario) {
     return await usuarioRepository.create(usuario);
   }
   async getAll() {
@@ -11,7 +11,7 @@ class UsuarioService {
   async getById(id: string) {
     return await usuarioRepository.getById(id);
   }
-  async update(id: string, dados: CriarUsuario) {
+  async update(id: string, dados: NovoUsuario) {
     return await usuarioRepository.update(id, dados);
   }
   async delete(id: string) {

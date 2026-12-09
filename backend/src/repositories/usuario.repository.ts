@@ -1,8 +1,8 @@
 import { knex } from "../database/knex.js";
-import type { CriarUsuario } from "../types/usuario.js";
+import { NovoUsuario } from "../types/usuario.types.js";
 
 class UsuarioRepository {
-  async create(dados: CriarUsuario) {
+  async create(dados: NovoUsuario) {
     const [usuarioCriado] = await knex("usuario").insert(dados).returning("*");
     return usuarioCriado;
   }
@@ -15,27 +15,27 @@ class UsuarioRepository {
       .where({ id })
       .select("*")
       .returning("*");
-    return usuario
+    return usuario;
   }
-  async update(id: string, dados: CriarUsuario) {
+  async update(id: string, dados: NovoUsuario) {
     const [usuarioAtualizado] = await knex("ususarios")
-    .where({ id })
-    .update(dados)
-    .returning("*")
+      .where({ id })
+      .update(dados)
+      .returning("*");
     return usuarioAtualizado;
   }
   async delete(id: string) {
     const [usuarioDeletado] = await knex("usuarios")
-    .where({ id })
-    .delete()
-    .returning("*");
+      .where({ id })
+      .delete()
+      .returning("*");
     return {
       usuario_deletado: {
         status: "Ok",
         message: "Usuario deletado com sucesso",
-        usuarioDeletado
-      }
-    }
+        usuarioDeletado,
+      },
+    };
   }
 }
 export const usuarioRepository = new UsuarioRepository();
