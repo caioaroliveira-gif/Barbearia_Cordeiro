@@ -1,5 +1,5 @@
 import { Knex } from "knex";
-import { knex } from "../database/knex";
+import { knex } from "../database/knex.js";
 
 // As datas são devolvidas como texto "AAAA-MM-DDTHH:MM:SS" (horário local, sem fuso),
 // porque as colunas são "timestamp without time zone". Assim a data não muda de horário na ida e na volta.
@@ -45,8 +45,15 @@ export const agendamentoRepository = {
 
   // ---- tabela agendamento_servico ----
 
-  inserirServicos(id_agendamento: string, ids_servico: string[], conn: Knex = knex) {
-    const linhas = ids_servico.map((id_servico) => ({ id_agendamento, id_servico }));
+  inserirServicos(
+    id_agendamento: string,
+    ids_servico: string[],
+    conn: Knex = knex,
+  ) {
+    const linhas = ids_servico.map((id_servico) => ({
+      id_agendamento,
+      id_servico,
+    }));
     return conn("agendamento_servico").insert(linhas);
   },
 
@@ -59,16 +66,26 @@ export const agendamentoRepository = {
     return conn("agendamento_servico as ags")
       .join("servico as s", "s.id", "ags.id_servico")
       .whereIn("ags.id_agendamento", ids_agendamento)
-      .select("ags.id_agendamento", "s.id", "s.nome", "s.preco", "s.tempo_duracao");
+      .select(
+        "ags.id_agendamento",
+        "s.id",
+        "s.nome",
+        "s.preco",
+        "s.tempo_duracao",
+      );
   },
 
   // ---- regras do agendamento ----
 
   // RN-002: data/hora final = início + soma da duração dos serviços (calculado no Postgres)
-  async calcularFim(inicio: string, minutos: number, conn: Knex = knex): Promise<string> {
+  async calcularFim(
+    inicio: string,
+    minutos: number,
+    conn: Knex = knex,
+  ): Promise<string> {
     const resultado = await conn.raw(
       `select to_char(?::timestamp + (?::int * interval '1 minute'), ${FORMATO}) as fim`,
-      [inicio, minutos]
+      [inicio, minutos],
     );
     return resultado.rows[0].fim;
   },
@@ -79,7 +96,7 @@ export const agendamentoRepository = {
     inicio: string,
     fim: string,
     ignorarId: string | null,
-    conn: Knex = knex
+    conn: Knex = knex,
   ): Promise<boolean> {
     const consulta = conn("agendamento")
       .where({ id_barbeiro })

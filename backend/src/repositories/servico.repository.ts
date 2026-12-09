@@ -1,6 +1,5 @@
 import { Knex } from "knex";
-import { db } from "../database/connection";
-
+import { knex } from "../database/knex.js";
 export interface ServicoDados {
   nome: string;
   descricao?: string | null;
@@ -9,29 +8,32 @@ export interface ServicoDados {
 }
 
 export const servicoRepository = {
-  async create(dados: ServicoDados & { id: string }, conn: Knex = db) {
+  async create(dados: ServicoDados & { id: string }, conn: Knex = knex) {
     const [servico] = await conn("servico").insert(dados).returning("*");
     return servico;
   },
 
-  findAll(conn: Knex = db) {
+  findAll(conn: Knex = knex) {
     return conn("servico").select("*").orderBy("nome");
   },
 
-  findById(id: string, conn: Knex = db) {
+  finknexyId(id: string, conn: Knex = knex) {
     return conn("servico").select("*").where({ id }).first();
   },
 
-  findByIds(ids: string[], conn: Knex = db) {
+  finknexyIds(ids: string[], conn: Knex = knex) {
     return conn("servico").select("*").whereIn("id", ids);
   },
 
-  async update(id: string, dados: Partial<ServicoDados>, conn: Knex = db) {
-    const [servico] = await conn("servico").where({ id }).update(dados).returning("*");
+  async update(id: string, dados: Partial<ServicoDados>, conn: Knex = knex) {
+    const [servico] = await conn("servico")
+      .where({ id })
+      .update(dados)
+      .returning("*");
     return servico; // undefined se o id não existir
   },
 
-  delete(id: string, conn: Knex = db) {
+  delete(id: string, conn: Knex = knex) {
     return conn("servico").where({ id }).del(); // devolve quantas linhas foram apagadas
   },
 };

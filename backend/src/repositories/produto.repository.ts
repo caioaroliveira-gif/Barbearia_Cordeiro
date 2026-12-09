@@ -1,5 +1,5 @@
 import { Knex } from "knex";
-import { knex } from "../database/knex";
+import { knex } from "../database/knex.js";
 
 export interface ProdutoDados {
   nome: string;
@@ -25,11 +25,18 @@ export const produtoRepository = {
   // Busca vários produtos e trava as linhas até o fim da transação.
   // Usado na venda, para dois caixas não venderem o mesmo estoque ao mesmo tempo.
   finknexyIdsParaVenda(ids: string[], conn: Knex = knex) {
-    return conn("produto").select("*").whereIn("id", ids).orderBy("id").forUpdate();
+    return conn("produto")
+      .select("*")
+      .whereIn("id", ids)
+      .orderBy("id")
+      .forUpdate();
   },
 
   async update(id: string, dados: Partial<ProdutoDados>, conn: Knex = knex) {
-    const [produto] = await conn("produto").where({ id }).update(dados).returning("*");
+    const [produto] = await conn("produto")
+      .where({ id })
+      .update(dados)
+      .returning("*");
     return produto; // undefined se o id não existir
   },
 
@@ -38,10 +45,14 @@ export const produtoRepository = {
   },
 
   baixarEstoque(id: string, quantidade: number, conn: Knex = knex) {
-    return conn("produto").where({ id }).decrement("quantidade_estoque", quantidade);
+    return conn("produto")
+      .where({ id })
+      .decrement("quantidade_estoque", quantidade);
   },
 
   devolverEstoque(id: string, quantidade: number, conn: Knex = knex) {
-    return conn("produto").where({ id }).increment("quantidade_estoque", quantidade);
+    return conn("produto")
+      .where({ id })
+      .increment("quantidade_estoque", quantidade);
   },
 };

@@ -1,10 +1,10 @@
 import { Knex } from "knex";
-import { db } from "../database/connection";
+import { knex } from "../database/knex.js";
 
 const COLUNAS = [
   "id",
   "id_cliente",
-  db.raw(`to_char(data_hora, 'YYYY-MM-DD"T"HH24:MI:SS') as data_hora`),
+  knex.raw(`to_char(data_hora, 'YYYY-MM-DD"T"HH24:MI:SS') as data_hora`),
   "valor_total",
 ];
 
@@ -14,36 +14,39 @@ export interface ItemVenda {
 }
 
 export const vendaRepository = {
-  create(dados: { id: string; id_cliente: string; valor_total: number }, conn: Knex = db) {
+  create(
+    dados: { id: string; id_cliente: string; valor_total: number },
+    conn: Knex = knex,
+  ) {
     // data_hora recebe o momento atual do banco
     return conn("venda").insert({ ...dados, data_hora: conn.fn.now() });
   },
 
-  findAll(conn: Knex = db) {
+  findAll(conn: Knex = knex) {
     return conn("venda").select(COLUNAS).orderBy("data_hora", "desc");
   },
 
-  findById(id: string, conn: Knex = db) {
+  finknexyId(id: string, conn: Knex = knex) {
     return conn("venda").select(COLUNAS).where({ id }).first();
   },
 
-  delete(id: string, conn: Knex = db) {
+  delete(id: string, conn: Knex = knex) {
     return conn("venda").where({ id }).del();
   },
 
   // ---- tabela item_venda ----
 
-  inserirItens(id_venda: string, itens: ItemVenda[], conn: Knex = db) {
+  inserirItens(id_venda: string, itens: ItemVenda[], conn: Knex = knex) {
     const linhas = itens.map((item) => ({ id_venda, ...item }));
     return conn("item_venda").insert(linhas);
   },
 
-  removerItens(id_venda: string, conn: Knex = db) {
+  removerItens(id_venda: string, conn: Knex = knex) {
     return conn("item_venda").where({ id_venda }).del();
   },
 
   // Itens de várias vendas de uma vez (uma consulta só)
-  buscarItens(ids_venda: string[], conn: Knex = db) {
+  buscarItens(ids_venda: string[], conn: Knex = knex) {
     return conn("item_venda as iv")
       .join("produto as p", "p.id", "iv.id_produto")
       .whereIn("iv.id_venda", ids_venda)
