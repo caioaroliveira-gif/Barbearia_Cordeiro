@@ -1,10 +1,9 @@
-import { randomUUID } from "node:crypto";
-import { servicoRepository, ServicoDados } from "../repositories/servico.repository";
+import { servicoRepository } from "../repositories/servico.repository.js";
+import { NovoServico, AtualizarServico } from "../types/servico.types.js";
 
 export const servicoService = {
-  create(dados: ServicoDados) {
-    // a coluna id não tem valor padrão no banco, então o UUID é gerado aqui
-    return servicoRepository.create({ ...dados, id: randomUUID() });
+  create(dados: NovoServico) {
+    return servicoRepository.create(dados);
   },
 
   getAll() {
@@ -15,7 +14,7 @@ export const servicoService = {
     return servicoRepository.findById(id);
   },
 
-  update(id: string, dados: Partial<ServicoDados>) {
+  update(id: string, dados: AtualizarServico) {
     return servicoRepository.update(id, dados);
   },
 
