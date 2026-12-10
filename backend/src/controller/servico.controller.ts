@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
-import { servicoService } from "../service/servico.service";
-import { tratarErro } from "../utils/helpers";
+import { servicoService } from "../service/servico.service.js";
+import { tratarErro } from "../utils/helpers.js";
 
 export const servicoController = {
   async create(req: Request, res: Response) {
@@ -45,7 +45,7 @@ export const servicoController = {
     }
   },
 
-  async getById(req: Request, res: Response) {
+  async getById(req: Request<{ id: string }>, res: Response) {
     try {
       const { id } = req.params;
       const servico = await servicoService.getById(id);
@@ -60,7 +60,7 @@ export const servicoController = {
     }
   },
 
-  async update(req: Request, res: Response) {
+  async update(req: Request<{ id: string }>, res: Response) {
     try {
       const { id } = req.params;
       const { nome, descricao, preco, tempo_duracao } = req.body;
@@ -92,7 +92,7 @@ export const servicoController = {
     }
   },
 
-  async delete(req: Request, res: Response) {
+  async delete(req: Request<{ id: string }>, res: Response) {
     try {
       const { id } = req.params;
       const apagados = await servicoService.delete(id);

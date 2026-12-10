@@ -1,65 +1,68 @@
-import { NextFunction, type Request, type Response } from "express";
-import "dotenv/config";
+import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
+import { TipoAcesso } from "../types/usuario.types.js";
 
-export interface JwtPayLoad {
+interface TokenPayload {
   id: string;
-  nome: string;
-  email: string;
-  tipo_acesso: "Cliente" | "Barbeiro" | "Administrador";
+  tipo_acesso: TipoAcesso;
 }
 
-export interface AuthReq extends Request {
-  user?: JwtPayLoad;
+// Avisa ao TypeScript que o "req" agora pode carregar os dados do usuário logado
+declare global {
+  namespace Express {
+    interface Request {
+      usuario?: TokenPayload;
+    }
+  }
 }
 
-export const ensureAuth = (
-  request: AuthReq,
-  response: Response,
-  next: NextFunction,
-) => {
-  const authHeader = request.headers.authorization;
+export function ensureAuth(req: Request, res: Response, next: NextFunction) {
+  const authHeader = req.headers.authorization;
 
   if (!authHeader) {
-    return response
-      .status(401)
-      .json({ message: "Não foi provido autorização" });
+    return res.status(401).json({ erro: "Token não informado." });
   }
 
-  const [, token] = authHeader.split(" ");
-
-  if (!token) {
-    return response.status(401).json({ message: "Formato de token invalido" });
+  // O cabeçalho vem no formato: "Bearer eyJhbGciOi..."
+  const partes = authHeader.split(" ");
+  if (partes.length !== 2 || partes[0] !== "Bearer") {
+    return res.status(401).json({ erro: "Formato do token inválido." });
   }
 
-  const JWT_SECRET = process.env.JWT_SECRET;
+  const token = partes[1];
+  const secret = process.env.JWT_SECRET;
 
-  if (!JWT_SECRET) {
-    return response.status(500).json({ message: "Chave não encontrada" });
+  if (!secret) {
+    return res
+      .status(500)
+      .json({ erro: "JWT_SECRET não configurado no .env." });
   }
 
   try {
-    const decoded = jwt.verify(token, JWT_SECRET) as JwtPayLoad;
-
-    request.user = decoded;
+    const dados = jwt.verify(token as string, secret) as unknown as TokenPayload;
+    req.usuario = {
+      id: dados.id,
+      tipo_acesso: dados.tipo_acesso,
+    };
 
     return next();
-  } catch (error) {
-    return response.status(401).json({ message: "JWT invalido ou expirado" });
+  } catch {
+    return res.status(401).json({ erro: "Token inválido ou expirado." });
   }
-};
+}
 
-// Middleware opcional para travar rotas por perfil (ex: só Administrador ou Barbeiro)
-export const ensureRole = (
-  ...roles: Array<"Cliente" | "Barbeiro" | "Administrador">
-) => {
-  return (request: AuthReq, response: Response, next: NextFunction) => {
-    if (!request.user || !roles.includes(request.user.tipo_acesso)) {
-      return response
-        .status(403)
-        .json({ message: "Sem permissão para acessar esta rota" });
+export function ensureRole(perfisPermitidos: TipoAcesso[]) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (!req.usuario) {
+      return res.status(401).json({ erro: "Usuário não autenticado." });
+    }
+
+    if (!perfisPermitidos.includes(req.usuario.tipo_acesso)) {
+      return res.status(403).json({
+        erro: "Você não tem permissão para acessar este recurso.",
+      });
     }
 
     return next();
   };
-};
+}

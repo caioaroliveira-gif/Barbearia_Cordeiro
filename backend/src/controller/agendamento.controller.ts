@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
-import { agendamentoService } from "../service/agendamento.service";
-import { tratarErro } from "../utils/helpers";
+import { agendamentoService } from "../service/agendamento.service.js";
+import { tratarErro } from "../utils/helpers.js";
 
 const STATUS_VALIDOS = ["Pendente", "Confirmado", "Cancelado", "Concluído"];
 
@@ -40,7 +40,7 @@ export const agendamentoController = {
     }
   },
 
-  async getById(req: Request, res: Response) {
+  async getById(req: Request<{ id: string }>, res: Response) {
     try {
       const { id } = req.params;
       const agendamento = await agendamentoService.getById(id);
@@ -55,7 +55,7 @@ export const agendamentoController = {
     }
   },
 
-  async update(req: Request, res: Response) {
+  async update(req: Request<{ id: string }>, res: Response) {
     try {
       const { id } = req.params;
       const { id_barbeiro, data_hora_inicio, servicos, status } = req.body;
@@ -84,7 +84,7 @@ export const agendamentoController = {
     }
   },
 
-  async delete(req: Request, res: Response) {
+  async delete(req: Request<{ id: string }>, res: Response) {
     try {
       const { id } = req.params;
       const apagados = await agendamentoService.delete(id);

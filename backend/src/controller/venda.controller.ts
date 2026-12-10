@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
-import { vendaService } from "../service/venda.service";
-import { tratarErro } from "../utils/helpers";
+import { vendaService } from "../service/venda.service.js";
+import { tratarErro } from "../utils/helpers.js";
 
 export const vendaController = {
   async create(req: Request, res: Response) {
@@ -12,7 +12,9 @@ export const vendaController = {
       }
 
       if (!Array.isArray(itens) || itens.length === 0) {
-        return res.status(400).json({ erro: "Adicione pelo menos um produto à venda." });
+        return res
+          .status(400)
+          .json({ erro: "Adicione pelo menos um produto à venda." });
       }
 
       for (const item of itens) {
@@ -39,7 +41,7 @@ export const vendaController = {
     }
   },
 
-  async getById(req: Request, res: Response) {
+  async getById(req: Request<{ id: string }>, res: Response) {
     try {
       const { id } = req.params;
       const venda = await vendaService.getById(id);
@@ -54,7 +56,7 @@ export const vendaController = {
     }
   },
 
-  async delete(req: Request, res: Response) {
+  async delete(req: Request<{ id: string }>, res: Response) {
     try {
       const { id } = req.params;
       const apagadas = await vendaService.delete(id);

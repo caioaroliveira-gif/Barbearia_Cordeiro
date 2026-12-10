@@ -1,104 +1,97 @@
-import { Knex } from "knex";
-import { randomUUID } from "node:crypto";
-import { db } from "../database/connection";
-import { agendamentoRepository } from "../repositories/agendamento.repository";
-import { servicoRepository } from "../repositories/servico.repository";
-import { usuarioConsulta } from "../repositories/usuario-consulta.repository";
-import { ErroNegocio } from "../utils/helpers";
+import { agendamentoRepository } from "../repositories/agendamento.repository.js";
+import { servicoRepository } from "../repositories/servico.repository.js";
+import { usuarioRepository } from "../repositories/usuario.repository.js";
+import {
+  NovoAgendamento,
+  AtualizarAgendamento,
+} from "../types/agendamento.types.js";
+import { ErroNegocio } from "../utils/helpers.js";
 
-export interface NovoAgendamento {
-  id_cliente: string;
-  id_barbeiro: string;
-  data_hora_inicio: string;
-  servicos: string[];
-}
-
-export interface AlteracaoAgendamento {
-  id_barbeiro?: string;
-  data_hora_inicio?: string;
-  servicos?: string[];
-  status?: string;
-}
-
-// Junta a lista de serviços em cada agendamento (uma consulta para todos)
-async function anexarServicos(agendamentos: any[], conn: Knex = db) {
+// Junta a lista de serviços em cada agendamento
+async function anexarServicos(agendamentos: any[]) {
   if (agendamentos.length === 0) return [];
 
   const ids = agendamentos.map((a) => a.id);
-  const servicos = await agendamentoRepository.buscarServicos(ids, conn);
+  const servicos = await agendamentoRepository.buscarServicos(ids);
 
   return agendamentos.map((a) => ({
     ...a,
     servicos: servicos
       .filter((s) => s.id_agendamento === a.id)
-      .map(({ id, nome, preco, tempo_duracao }) => ({ id, nome, preco, tempo_duracao })),
+      .map(({ id, nome, preco, tempo_duracao }) => ({
+        id,
+        nome,
+        preco,
+        tempo_duracao,
+      })),
   }));
 }
 
-async function buscarCompleto(id: string, conn: Knex = db) {
-  const agendamento = await agendamentoRepository.findById(id, conn);
+async function buscarCompleto(id: string) {
+  const agendamento = await agendamentoRepository.findById(id);
   if (!agendamento) return undefined;
-  const [completo] = await anexarServicos([agendamento], conn);
+  const [completo] = await anexarServicos([agendamento]);
   return completo;
 }
 
 // Confere se todos os serviços existem e soma a duração em minutos
-async function somarDuracao(ids: string[], conn: Knex) {
-  const servicos = await servicoRepository.findByIds(ids, conn);
+async function somarDuracao(ids: string[]) {
+  const servicos = await servicoRepository.findByIds(ids);
   if (servicos.length !== ids.length) {
-    throw new ErroNegocio("Um ou mais serviços não foram encontrados");
+    throw new ErroNegocio("Um ou mais serviços não foram encontrados.");
   }
-  return servicos.reduce((total, s) => total + s.tempo_duracao, 0);
+  return servicos.reduce((total, s) => total + Number(s.tempo_duracao), 0);
 }
 
-async function validarBarbeiro(barbeiro: any) {
+function validarBarbeiro(barbeiro: any) {
   if (!barbeiro || barbeiro.tipo_acesso !== "Barbeiro") {
-    throw new ErroNegocio("id_barbeiro não corresponde a um barbeiro");
+    throw new ErroNegocio("id_barbeiro não corresponde a um barbeiro.");
   }
 }
 
 export const agendamentoService = {
   async create(dados: NovoAgendamento) {
-    return db.transaction(async (trx) => {
-      // trava a linha do barbeiro: dois agendamentos ao mesmo tempo para ele ficam em fila (RN-001)
-      const barbeiro = await usuarioConsulta.buscar(dados.id_barbeiro, trx, true);
-      await validarBarbeiro(barbeiro);
+    const barbeiro = await usuarioRepository.findById(dados.id_barbeiro);
+    validarBarbeiro(barbeiro);
 
-      const cliente = await usuarioConsulta.buscar(dados.id_cliente, trx);
-      if (!cliente || cliente.tipo_acesso !== "Cliente") {
-        throw new ErroNegocio("id_cliente não corresponde a um cliente");
-      }
+    const cliente = await usuarioRepository.findById(dados.id_cliente);
+    if (!cliente || cliente.tipo_acesso !== "Cliente") {
+      throw new ErroNegocio("id_cliente não corresponde a um cliente.");
+    }
 
-      const minutos = await somarDuracao(dados.servicos, trx);
-      const fim = await agendamentoRepository.calcularFim(dados.data_hora_inicio, minutos, trx);
+    const minutos = await somarDuracao(dados.servicos);
+    const fim = await agendamentoRepository.calcularFim(
+      dados.data_hora_inicio,
+      minutos
+    );
 
-      const ocupado = await agendamentoRepository.temConflito(
-        dados.id_barbeiro,
-        dados.data_hora_inicio,
-        fim,
-        null,
-        trx
+    const ocupado = await agendamentoRepository.temConflito(
+      dados.id_barbeiro,
+      dados.data_hora_inicio,
+      fim,
+      null
+    );
+    if (ocupado) {
+      throw new ErroNegocio(
+        "O barbeiro já tem um agendamento nesse horário.",
+        409
       );
-      if (ocupado) {
-        throw new ErroNegocio("O barbeiro já tem um agendamento nesse horário", 409);
-      }
+    }
 
-      const id = randomUUID();
-      await agendamentoRepository.create(
-        {
-          id,
-          id_cliente: dados.id_cliente,
-          id_barbeiro: dados.id_barbeiro,
-          data_hora_inicio: dados.data_hora_inicio,
-          data_hora_fim: fim,
-          status: "Pendente",
-        },
-        trx
-      );
-      await agendamentoRepository.inserirServicos(id, dados.servicos, trx);
-
-      return buscarCompleto(id, trx);
+    const agendamentoCriado = await agendamentoRepository.create({
+      id_cliente: dados.id_cliente,
+      id_barbeiro: dados.id_barbeiro,
+      data_hora_inicio: dados.data_hora_inicio,
+      data_hora_fim: fim,
+      status: "Pendente",
     });
+
+    await agendamentoRepository.inserirServicos(
+      agendamentoCriado.id,
+      dados.servicos
+    );
+
+    return buscarCompleto(agendamentoCriado.id);
   },
 
   async getAll() {
@@ -110,59 +103,69 @@ export const agendamentoService = {
     return buscarCompleto(id);
   },
 
-  // Serve para confirmar, cancelar ou reagendar (RF-006)
-  async update(id: string, dados: AlteracaoAgendamento) {
-    return db.transaction(async (trx) => {
-      const atual = await agendamentoRepository.findById(id, trx);
-      if (!atual) return undefined;
+  // Serve para confirmar, cancelar ou reagendar
+  async update(id: string, dados: AtualizarAgendamento) {
+    const atual = await agendamentoRepository.findById(id);
+    if (!atual) return undefined;
 
-      const idBarbeiro = dados.id_barbeiro ?? atual.id_barbeiro;
-      const inicio = dados.data_hora_inicio ?? atual.data_hora_inicio;
-      const status = dados.status ?? atual.status;
+    const idBarbeiro = dados.id_barbeiro ?? atual.id_barbeiro;
+    const inicio = dados.data_hora_inicio ?? atual.data_hora_inicio;
+    const status = dados.status ?? atual.status;
 
-      const barbeiro = await usuarioConsulta.buscar(idBarbeiro, trx, true);
-      if (dados.id_barbeiro) await validarBarbeiro(barbeiro);
+    if (dados.id_barbeiro) {
+      const barbeiro = await usuarioRepository.findById(dados.id_barbeiro);
+      validarBarbeiro(barbeiro);
+    }
 
-      // O horário final só é recalculado se mudou o início ou os serviços.
-      // Assim, concluir um agendamento antigo não altera o horário caso a duração do serviço tenha mudado depois.
-      let fim = atual.data_hora_fim;
-      const remarcou = dados.data_hora_inicio !== undefined || dados.servicos !== undefined;
-      if (remarcou) {
-        let idsServicos = dados.servicos;
-        if (!idsServicos) {
-          const atuais = await agendamentoRepository.buscarServicos([id], trx);
-          idsServicos = atuais.map((s) => s.id);
-        }
-        const minutos = await somarDuracao(idsServicos, trx);
-        fim = await agendamentoRepository.calcularFim(inicio, minutos, trx);
-      }
+    let fim = atual.data_hora_fim;
+    const remarcou =
+      dados.data_hora_inicio !== undefined || dados.servicos !== undefined;
 
-      if (status !== "Cancelado") {
-        const ocupado = await agendamentoRepository.temConflito(idBarbeiro, inicio, fim, id, trx);
-        if (ocupado) {
-          throw new ErroNegocio("O barbeiro já tem um agendamento nesse horário", 409);
-        }
-      }
-
-      await agendamentoRepository.update(
-        id,
-        { id_barbeiro: idBarbeiro, data_hora_inicio: inicio, data_hora_fim: fim, status },
-        trx
-      );
-
+    if (remarcou) {
+      let idsServicos: string[];
       if (dados.servicos) {
-        await agendamentoRepository.removerServicos(id, trx);
-        await agendamentoRepository.inserirServicos(id, dados.servicos, trx);
+        idsServicos = dados.servicos;
+      } else {
+        const atuais = await agendamentoRepository.buscarServicos([id]);
+        idsServicos = atuais.map((s) => s.id);
       }
 
-      return buscarCompleto(id, trx);
+      const minutos = await somarDuracao(idsServicos);
+      fim = await agendamentoRepository.calcularFim(inicio, minutos);
+    }
+
+    if (status !== "Cancelado") {
+      const ocupado = await agendamentoRepository.temConflito(
+        idBarbeiro,
+        inicio,
+        fim,
+        id
+      );
+      if (ocupado) {
+        throw new ErroNegocio(
+          "O barbeiro já tem um agendamento nesse horário.",
+          409
+        );
+      }
+    }
+
+    await agendamentoRepository.update(id, {
+      id_barbeiro: idBarbeiro,
+      data_hora_inicio: inicio,
+      data_hora_fim: fim,
+      status,
     });
+
+    if (dados.servicos) {
+      await agendamentoRepository.removerServicos(id);
+      await agendamentoRepository.inserirServicos(id, dados.servicos);
+    }
+
+    return buscarCompleto(id);
   },
 
   async delete(id: string) {
-    return db.transaction(async (trx) => {
-      await agendamentoRepository.removerServicos(id, trx);
-      return agendamentoRepository.delete(id, trx); // quantas linhas foram apagadas
-    });
+    await agendamentoRepository.removerServicos(id);
+    return agendamentoRepository.delete(id);
   },
 };
