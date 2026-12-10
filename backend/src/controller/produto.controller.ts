@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
-import { produtoService } from "../service/produto.service";
-import { tratarErro } from "../utils/helpers";
+import { produtoService } from "../service/produto.service.js";
+import { tratarErro } from "../utils/helpers.js";
 
 export const produtoController = {
   async create(req: Request, res: Response) {
@@ -37,7 +37,7 @@ export const produtoController = {
     }
   },
 
-  async getById(req: Request, res: Response) {
+  async getById(req: Request<{ id: string }>, res: Response) {
     try {
       const { id } = req.params;
       const produto = await produtoService.getById(id);
@@ -52,7 +52,7 @@ export const produtoController = {
     }
   },
 
-  async update(req: Request, res: Response) {
+  async update(req: Request<{ id: string }>, res: Response) {
     try {
       const { id } = req.params;
       const { nome, preco, quantidade_estoque, estoque_minimo } = req.body;
@@ -78,7 +78,7 @@ export const produtoController = {
     }
   },
 
-  async delete(req: Request, res: Response) {
+  async delete(req: Request<{ id: string }>, res: Response) {
     try {
       const { id } = req.params;
       const apagados = await produtoService.delete(id);
