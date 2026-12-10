@@ -1,5 +1,5 @@
-import { Knex } from "knex";
 import { knex } from "../database/knex.js";
+import { ItemVenda } from "../types/venda.types.js";
 
 const COLUNAS = [
   "id",
@@ -8,46 +8,39 @@ const COLUNAS = [
   "valor_total",
 ];
 
-export interface ItemVenda {
-  id_produto: string;
-  quantidade: number;
-}
-
 export const vendaRepository = {
-  create(
-    dados: { id: string; id_cliente: string; valor_total: number },
-    conn: Knex = knex,
-  ) {
-    // data_hora recebe o momento atual do banco
-    return conn("venda").insert({ ...dados, data_hora: conn.fn.now() });
+  async create(dados: { id_cliente: string; valor_total: number }) {
+    const [venda] = await knex("venda")
+      .insert({ ...dados, data_hora: knex.fn.now() })
+      .returning("*");
+    return venda;
   },
 
-  findAll(conn: Knex = knex) {
-    return conn("venda").select(COLUNAS).orderBy("data_hora", "desc");
+  findAll() {
+    return knex("venda").select(COLUNAS).orderBy("data_hora", "desc");
   },
 
-  finknexyId(id: string, conn: Knex = knex) {
-    return conn("venda").select(COLUNAS).where({ id }).first();
+  findById(id: string) {
+    return knex("venda").select(COLUNAS).where({ id }).first();
   },
 
-  delete(id: string, conn: Knex = knex) {
-    return conn("venda").where({ id }).del();
+  delete(id: string) {
+    return knex("venda").where({ id }).del();
   },
 
   // ---- tabela item_venda ----
 
-  inserirItens(id_venda: string, itens: ItemVenda[], conn: Knex = knex) {
+  inserirItens(id_venda: string, itens: ItemVenda[]) {
     const linhas = itens.map((item) => ({ id_venda, ...item }));
-    return conn("item_venda").insert(linhas);
+    return knex("item_venda").insert(linhas);
   },
 
-  removerItens(id_venda: string, conn: Knex = knex) {
-    return conn("item_venda").where({ id_venda }).del();
+  removerItens(id_venda: string) {
+    return knex("item_venda").where({ id_venda }).del();
   },
 
-  // Itens de várias vendas de uma vez (uma consulta só)
-  buscarItens(ids_venda: string[], conn: Knex = knex) {
-    return conn("item_venda as iv")
+  buscarItens(ids_venda: string[]) {
+    return knex("item_venda as iv")
       .join("produto as p", "p.id", "iv.id_produto")
       .whereIn("iv.id_venda", ids_venda)
       .select("iv.id_venda", "iv.id_produto", "p.nome", "iv.quantidade");
