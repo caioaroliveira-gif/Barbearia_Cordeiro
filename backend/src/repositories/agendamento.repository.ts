@@ -1,8 +1,6 @@
-import { Knex } from "knex";
 import { knex } from "../database/knex.js";
+import { Agendamento } from "../types/agendamento.types.js"
 
-// As datas são devolvidas como texto "AAAA-MM-DDTHH:MM:SS" (horário local, sem fuso),
-// porque as colunas são "timestamp without time zone". Assim a data não muda de horário na ida e na volta.
 const FORMATO = `'YYYY-MM-DD"T"HH24:MI:SS'`;
 
 const COLUNAS = [
@@ -14,56 +12,48 @@ const COLUNAS = [
   "status",
 ];
 
-export interface AgendamentoDados {
-  id_cliente: string;
-  id_barbeiro: string;
-  data_hora_inicio: string;
-  data_hora_fim: string;
-  status: string;
-}
+type DadosAgendamento = Omit<Agendamento, "id">;
 
 export const agendamentoRepository = {
-  create(dados: AgendamentoDados & { id: string }, conn: Knex = knex) {
-    return conn("agendamento").insert(dados);
+  async create(dados: DadosAgendamento) {
+    const [agendamento] = await knex("agendamento")
+      .insert(dados)
+      .returning("*");
+    return agendamento;
   },
 
-  findAll(conn: Knex = knex) {
-    return conn("agendamento").select(COLUNAS).orderBy("data_hora_inicio");
+  findAll() {
+    return knex("agendamento").select(COLUNAS).orderBy("data_hora_inicio");
   },
 
-  finknexyId(id: string, conn: Knex = knex) {
-    return conn("agendamento").select(COLUNAS).where({ id }).first();
+  findById(id: string) {
+    return knex("agendamento").select(COLUNAS).where({ id }).first();
   },
 
-  update(id: string, dados: Partial<AgendamentoDados>, conn: Knex = knex) {
-    return conn("agendamento").where({ id }).update(dados);
+  update(id: string, dados: Partial<DadosAgendamento>) {
+    return knex("agendamento").where({ id }).update(dados);
   },
 
-  delete(id: string, conn: Knex = knex) {
-    return conn("agendamento").where({ id }).del();
+  delete(id: string) {
+    return knex("agendamento").where({ id }).del();
   },
 
   // ---- tabela agendamento_servico ----
 
-  inserirServicos(
-    id_agendamento: string,
-    ids_servico: string[],
-    conn: Knex = knex,
-  ) {
+  inserirServicos(id_agendamento: string, ids_servico: string[]) {
     const linhas = ids_servico.map((id_servico) => ({
       id_agendamento,
       id_servico,
     }));
-    return conn("agendamento_servico").insert(linhas);
+    return knex("agendamento_servico").insert(linhas);
   },
 
-  removerServicos(id_agendamento: string, conn: Knex = knex) {
-    return conn("agendamento_servico").where({ id_agendamento }).del();
+  removerServicos(id_agendamento: string) {
+    return knex("agendamento_servico").where({ id_agendamento }).del();
   },
 
-  // Serviços de vários agendamentos de uma vez (uma consulta só)
-  buscarServicos(ids_agendamento: string[], conn: Knex = knex) {
-    return conn("agendamento_servico as ags")
+  buscarServicos(ids_agendamento: string[]) {
+    return knex("agendamento_servico as ags")
       .join("servico as s", "s.id", "ags.id_servico")
       .whereIn("ags.id_agendamento", ids_agendamento)
       .select(
@@ -71,40 +61,37 @@ export const agendamentoRepository = {
         "s.id",
         "s.nome",
         "s.preco",
-        "s.tempo_duracao",
+        "s.tempo_duracao"
       );
   },
 
   // ---- regras do agendamento ----
 
-  // RN-002: data/hora final = início + soma da duração dos serviços (calculado no Postgres)
-  async calcularFim(
-    inicio: string,
-    minutos: number,
-    conn: Knex = knex,
-  ): Promise<string> {
-    const resultado = await conn.raw(
+  // Soma a duração total dos serviços ao horário de início no PostgreSQL
+  async calcularFim(inicio: string, minutos: number): Promise<string> {
+    const resultado = await knex.raw(
       `select to_char(?::timestamp + (?::int * interval '1 minute'), ${FORMATO}) as fim`,
-      [inicio, minutos],
+      [inicio, minutos]
     );
     return resultado.rows[0].fim;
   },
 
-  // RN-001: já existe agendamento (não cancelado) desse barbeiro que se sobrepõe ao horário?
+  // Verifica se o barbeiro já tem outro agendamento (não cancelado) nesse intervalo
   async temConflito(
     id_barbeiro: string,
     inicio: string,
     fim: string,
-    ignorarId: string | null,
-    conn: Knex = knex,
+    ignorarId: string | null
   ): Promise<boolean> {
-    const consulta = conn("agendamento")
+    const consulta = knex("agendamento")
       .where({ id_barbeiro })
       .whereNot("status", "Cancelado")
       .where("data_hora_inicio", "<", fim)
       .where("data_hora_fim", ">", inicio);
 
-    if (ignorarId) consulta.whereNot("id", ignorarId);
+    if (ignorarId) {
+      consulta.whereNot("id", ignorarId);
+    }
 
     const encontrado = await consulta.first("id");
     return encontrado !== undefined;
