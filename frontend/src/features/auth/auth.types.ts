@@ -1,5 +1,3 @@
-// Espelha o usuario.types.ts do backend (sem expor senha no Usuario autenticado e aceitando null nos campos opcionais vindos do PostgreSQL).
-
 export type TipoAcesso = "Cliente" | "Barbeiro" | "Administrador";
 
 export interface Usuario {
@@ -13,11 +11,19 @@ export interface Usuario {
   dias_folga?: string | null;
 }
 
-export interface NovoUsuario {
+// Cadastro público: apenas Cliente
+export interface NovoCliente {
   nome: string;
   email: string;
   senha: string;
-  tipo_acesso: TipoAcesso;
+  telefone?: string;
+}
+
+// Cadastro restrito ao Administrador: apenas Barbeiro
+export interface NovoBarbeiro {
+  nome: string;
+  email: string;
+  senha: string;
   telefone?: string;
   horario_expediente?: string;
   dias_folga?: string;

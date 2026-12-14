@@ -1,70 +1,81 @@
-import { NavLink, Outlet } from "react-router";
-import { FiGrid, FiLogOut, FiScissors, FiSettings } from "react-icons/fi";
+import { Link, NavLink, Outlet } from "react-router";
+import { CiCircleRemove } from "react-icons/ci";
+import {
+  TbHome,
+  TbLayoutDashboard,
+  TbLogout,
+  TbSettings,
+} from "react-icons/tb";
 import { useAuth } from "../auth/AuthContext";
 
 export function AppLayout() {
   const { usuario, logout } = useAuth();
-  const ehEquipe =
-    usuario?.tipo_acesso === "Administrador" ||
-    usuario?.tipo_acesso === "Barbeiro";
+  const ehAdmin = usuario?.tipo_acesso === "Administrador";
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition ${
+    `inline-flex items-center gap-2 rounded-sm px-3.5 py-2 text-sm font-medium transition-colors ${
       isActive
-        ? "bg-amber-500/15 text-amber-400 border border-amber-500/30"
-        : "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/70 border border-transparent"
+        ? "bg-brass/15 text-brass-light border border-brass/40"
+        : "text-paper/70 hover:text-paper hover:bg-white/5 border border-transparent"
     }`;
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col">
-      <header className="sticky top-0 z-20 border-b border-zinc-800 bg-zinc-900/90 backdrop-blur">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+    <div className="min-h-screen bg-bg-dark text-paper font-body flex flex-col">
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-bg-dark/95 backdrop-blur">
+        <div className="max-w-[1160px] mx-auto px-4 sm:px-6 h-18 flex items-center justify-between gap-4">
           <div className="flex items-center gap-6">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
-                <FiScissors className="w-5 h-5" />
-              </div>
-              <span className="font-bold tracking-tight hidden sm:inline">
-                Barbearia Cordeiro
+            <Link to="/" className="flex items-center gap-2.5">
+              <CiCircleRemove size={28} color="#D9B876" />
+              <span className="font-display text-lg text-paper hidden sm:inline">
+                Barbearia{" "}
+                <span className="text-brass-light italic">Cordeiro</span>
               </span>
-            </div>
+            </Link>
 
             <nav className="flex items-center gap-1.5">
+              <Link
+                to="/"
+                className="inline-flex items-center gap-2 rounded-sm px-3 py-2 text-sm text-paper/70 hover:text-paper hover:bg-white/5 transition-colors"
+              >
+                <TbHome size={16} />
+                <span className="hidden md:inline">Início</span>
+              </Link>
+
               <NavLink to="/dashboard" className={linkClass}>
-                <FiGrid className="w-4 h-4" />
+                <TbLayoutDashboard size={16} />
                 Dashboard
               </NavLink>
 
-              {ehEquipe && (
+              {ehAdmin && (
                 <NavLink to="/admin" className={linkClass}>
-                  <FiSettings className="w-4 h-4" />
+                  <TbSettings size={16} />
                   Admin
                 </NavLink>
               )}
             </nav>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-4">
             <div className="text-right hidden sm:block">
-              <p className="text-sm font-medium leading-tight">
+              <p className="text-sm font-medium text-paper leading-tight">
                 {usuario?.nome}
               </p>
-              <p className="text-xs text-zinc-400">{usuario?.tipo_acesso}</p>
+              <p className="text-xs text-brass-light">{usuario?.tipo_acesso}</p>
             </div>
 
             <button
               type="button"
               onClick={logout}
-              className="inline-flex items-center gap-2 rounded-lg border border-zinc-700 hover:bg-zinc-800 px-3 py-2 text-sm text-zinc-200 transition cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-sm border border-white/15 hover:border-brass/50 px-3 py-2 text-sm text-paper/80 hover:text-paper transition-colors cursor-pointer"
             >
-              <FiLogOut className="w-4 h-4" />
+              <TbLogout size={16} />
               <span className="hidden sm:inline">Sair</span>
             </button>
           </div>
         </div>
       </header>
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
+      <main className="flex-1 max-w-[1160px] w-full mx-auto px-4 sm:px-6 py-8">
         <Outlet />
       </main>
     </div>
