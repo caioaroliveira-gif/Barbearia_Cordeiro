@@ -3,31 +3,14 @@ import { usuarioService } from "../service/usuario.service.js";
 import { tratarErro } from "../utils/helpers.js";
 
 export const usuarioController = {
+  // Cadastro público: sempre cria Cliente
   async create(req: Request, res: Response) {
     try {
-      const {
-        nome,
-        email,
-        senha,
-        tipo_acesso,
-        telefone,
-        horario_expediente,
-        dias_folga,
-      } = req.body ?? {};
+      const { nome, email, senha, telefone } = req.body ?? {};
 
-      if (!nome || !email || !senha || !tipo_acesso) {
+      if (!nome || !email || !senha) {
         return res.status(400).json({
-          erro: "Nome, e-mail, senha e tipo_acesso são obrigatórios.",
-        });
-      }
-
-      if (
-        tipo_acesso !== "Cliente" &&
-        tipo_acesso !== "Barbeiro" &&
-        tipo_acesso !== "Administrador"
-      ) {
-        return res.status(400).json({
-          erro: "tipo_acesso deve ser Cliente, Barbeiro ou Administrador.",
+          erro: "Nome, e-mail e senha são obrigatórios.",
         });
       }
 
@@ -42,7 +25,40 @@ export const usuarioController = {
         nome,
         email,
         senha,
-        tipo_acesso,
+        tipo_acesso: "Cliente",
+        telefone,
+      });
+
+      return res.status(201).json(usuario);
+    } catch (e: any) {
+      tratarErro(e, res);
+    }
+  },
+
+  // Cadastro restrito ao Administrador: sempre cria Barbeiro
+  async createBarbeiro(req: Request, res: Response) {
+    try {
+      const { nome, email, senha, telefone, horario_expediente, dias_folga } =
+        req.body ?? {};
+
+      if (!nome || !email || !senha) {
+        return res.status(400).json({
+          erro: "Nome, e-mail e senha são obrigatórios.",
+        });
+      }
+
+      const jaExiste = await usuarioService.getByEmail(email);
+      if (jaExiste) {
+        return res
+          .status(409)
+          .json({ erro: "Este e-mail já está cadastrado." });
+      }
+
+      const usuario = await usuarioService.create({
+        nome,
+        email,
+        senha,
+        tipo_acesso: "Barbeiro",
         telefone,
         horario_expediente,
         dias_folga,
@@ -104,7 +120,11 @@ export const usuarioController = {
   async update(req: Request<{ id: string }>, res: Response) {
     try {
       const { id } = req.params;
-      const usuario = await usuarioService.update(id, req.body ?? {});
+      const dados = { ...(req.body ?? {}) };
+      delete dados.id;
+      delete dados.tipo_acesso;
+
+      const usuario = await usuarioService.update(id, dados);
 
       if (!usuario) {
         return res.status(404).json({ erro: "Usuário não encontrado." });

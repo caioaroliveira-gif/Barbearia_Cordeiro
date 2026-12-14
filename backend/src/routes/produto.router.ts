@@ -10,18 +10,18 @@ produtoRouter.get("/:id", ensureAuth, produtoController.getById);
 produtoRouter.post(
   "/",
   ensureAuth,
-  ensureRole(["Administrador", "Barbeiro"]),
-  produtoController.create
+  ensureRole(["Administrador"]),
+  produtoController.create,
 );
 produtoRouter.patch(
   "/:id",
   ensureAuth,
-  ensureRole(["Administrador", "Barbeiro"]),
-  produtoController.update
+  ensureRole(["Administrador"]),
+  produtoController.update,
 );
 produtoRouter.delete(
   "/:id",
   ensureAuth,
-  ensureRole(["Administrador", "Barbeiro"]),
-  produtoController.delete
+  ensureRole(["Administrador"]),
+  produtoController.delete,
 );
