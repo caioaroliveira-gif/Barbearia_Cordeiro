@@ -1,1 +1,23 @@
-@import "tailwindcss"
+@import "tailwindcss";
+
+/* Tailwind CSS v4 theme definition (stylelint/VS Code CSS validators may flag @theme as unknown). */
+/* stylelint-disable-next-line at-rule-no-unknown */
+@theme {
+  --color-bg-dark: #17110d;
+  --color-paper: #f4eee0;
+  --color-brass: #b4893f;
+  --color-brass-light: #d9b876;
+  --color-ink: #221812;
+  --color-wood: #241812;
+  --color-wood-dark: #1f1611;
+  --color-bordeaux: #6a2c29;
+  --color-bordeaux-light: #8a3330;
+
+  --font-display: "Fraunces", Georgia, serif;
+  --font-body: "Manrope", -apple-system, sans-serif;
+}
+
+:root {
+  background-color: #17110d;
+  color: #f4eee0;
+}
