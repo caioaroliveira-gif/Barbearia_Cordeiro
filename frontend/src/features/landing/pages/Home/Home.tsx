@@ -1,3 +1,4 @@
+import ButtonBackToTop from "../../components/UI/ButtonBackToTop";
 import NavBar from "../../layout/NavBar";
 import Booking from "../../sections/Booking";
 import Environment from "../../sections/Environment";
@@ -11,7 +12,7 @@ import Testimonials from "../../sections/Testimonials";
 
 export default function Home() {
   return (
-    <>
+    <div className="relative">
       <NavBar />
       <Hero />
       <Features />
@@ -22,6 +23,7 @@ export default function Home() {
       <Booking />
       <Location />
       <Footer />
-    </>
+      <ButtonBackToTop />
+    </div>
   );
 }

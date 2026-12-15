@@ -130,6 +130,7 @@ export function DashboardPage() {
           Horários ({agendamentosVisiveis.length})
         </button>
 
+        {ehAdmin && (
         <button
           type="button"
           onClick={() => setAba("estoque")}
@@ -138,6 +139,7 @@ export function DashboardPage() {
           <TbPackage size={16} />
           Estoque ({produtos.length})
         </button>
+        )}
 
         {ehEquipe && (
           <button

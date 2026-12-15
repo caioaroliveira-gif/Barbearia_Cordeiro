@@ -7,7 +7,7 @@ export default function NavBar() {
   const { isAuthenticated } = useAuth();
 
   return (
-    <header className="flex flex-wrap items-center justify-between gap-4 px-5 py-6 md:px-20 border-b border-white/10 bg-bg-dark font-body">
+    <header id="header" className="flex flex-wrap items-center justify-between gap-4 px-5 py-6 md:px-20 border-b border-white/10 bg-bg-dark font-body">
       <Link to="/" className="flex gap-2 items-center">
         <CiCircleRemove size={30} color="#D9B876" />
         <span className="font-display text-lg text-paper">
